@@ -1,0 +1,132 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: SONIA-pipeline
+  title: SONIA Medallion Pipeline
+  description: SONIA Rate Daily Ingestion Pipeline
+  tags:
+    - gcp
+    - data-pipeline
+    - medallion
+  annotations:
+    backstage.io/techdocs-ref: dir:.
+    github.com/project-slug: Ekkat/SONIA-medallion-pipeline
+spec:
+  owner: group:data-engineering
+  domain: market-data
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: SONIA-ingestion-service
+  title: SONIA Ingestion Service
+  description: Cloud Function that ingests SONIA data from GCS raw landing zone into Staging BigQuery dataset
+  tags:
+    - cloud-function
+    - ingestion
+    - staging-layer
+  annotations:
+    github.com/project-slug: Ekkat/SONIA-medallion-pipeline
+spec:
+  type: service
+  owner: group:data-engineering
+  system: SONIA-pipeline
+  lifecycle: experimental
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: SONIA-transformation-service
+  title: SONIA Transformation Service
+  description: Cloud Run Job that transforms Staging raw data to Curation layer via dbt models
+  tags:
+    - cloud-run-job
+    - transformation
+    - curation-layer
+    - dbt
+  annotations:
+    github.com/project-slug: Ekkat/SONIA-medallion-pipeline
+spec:
+  type: service
+  owner: group:data-engineering
+  system: SONIA-pipeline
+  lifecycle: experimental
+  dependsOn:
+    - component:SONIA-ingestion-service
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: SONIA-consumption-aggregation-service
+  title: SONIA Consumption Aggregation Service
+  description: Cloud Run Job that aggregates Curation validated data into Consumption BigQuery dataset for analytics
+  tags:
+    - cloud-run-job
+    - aggregation
+    - consumption-layer
+    - bigquery
+  annotations:
+    github.com/project-slug: Ekkat/SONIA-medallion-pipeline
+spec:
+  type: service
+  owner: group:data-engineering
+  system: SONIA-pipeline
+  lifecycle: experimental
+  dependsOn:
+    - component:SONIA-transformation-service
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: SONIA-raw-landing-bucket
+  title: SONIA Raw Landing GCS Bucket
+  description: GCS bucket for raw vendor data files (Raw Landing Zone)
+  tags:
+    - gcs
+    - raw-landing
+spec:
+  type: gcs-bucket
+  owner: group:data-engineering
+  system: SONIA-pipeline
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: SONIA-staging-bigquery-dataset
+  title: SONIA Staging BigQuery Dataset
+  description: BigQuery dataset for Staging layer raw ingested data with full fidelity
+  tags:
+    - bigquery
+    - staging-layer
+spec:
+  type: bigquery-dataset
+  owner: group:data-engineering
+  system: SONIA-pipeline
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: SONIA-curation-bigquery-dataset
+  title: SONIA Curation BigQuery Dataset
+  description: BigQuery dataset for Curation layer cleansed and validated data. Subject to mandatory DQ scan before Consumption promotion.
+  tags:
+    - bigquery
+    - curation-layer
+spec:
+  type: bigquery-dataset
+  owner: group:data-engineering
+  system: SONIA-pipeline
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: SONIA-consumption-bigquery-dataset
+  title: SONIA Consumption BigQuery Dataset
+  description: BigQuery dataset for Consumption layer aggregated data serving analytics and downstream consumers
+  tags:
+    - bigquery
+    - consumption-layer
+spec:
+  type: bigquery-dataset
+  owner: group:data-engineering
+  system: SONIA-pipeline

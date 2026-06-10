@@ -1,0 +1,14 @@
+site_name: SONIA Medallion Pipeline
+site_description: SONIA Rate Daily Ingestion Pipeline
+repo_url: https://github.com/Ekkat/SONIA-medallion-pipeline
+
+nav:
+  - Home: index.md
+
+plugins:
+  - techdocs-core
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
